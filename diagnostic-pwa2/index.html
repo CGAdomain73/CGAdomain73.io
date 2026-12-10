@@ -135,7 +135,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <button id="btnNew" class="btn danger small">Abandonner et commencer un nouveau diagnostic</button>
 </dialog>
 
-<script src="docx.min.js"></script>
+<script src="jszip.min.js"></script>
+<script src="report.js"></script>
 <script>
 "use strict";
 /* ---------- Stockage local (IndexedDB) ---------- */
@@ -421,53 +422,9 @@ $('btnExport').onclick = async () => {
   if (project.draftPhotos.length && !confirm("Des photos du point en cours n'ont pas de note vocale et ne seront pas dans le rapport. Continuer ?")) return;
   const btn = $('btnExport'); btn.disabled = true; btn.textContent = 'Génération en cours…';
   try {
-    const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, VerticalAlign, Footer, PageNumber } = docx;
-    const L = 4700, R = 5506, W = L + R;
-    const line = { style: BorderStyle.SINGLE, size: 4, color: 'BFBFBF' };
-    const borders = { top: line, bottom: line, left: line, right: line };
-    let n = 0;
-    const rows = [];
-    for (let i = 0; i < project.points.length; i++){
-      const p = project.points[i];
-      const left = [];
-      for (const ph of p.photos){
-        n++;
-        const maxW = 270, maxH = 340;
-        const k = Math.min(maxW / ph.w, maxH / ph.h);
-        const data = new Uint8Array(await ph.blob.arrayBuffer());
-        left.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60, after: 40 }, children: [new ImageRun({ data, type: 'jpg', transformation: { width: Math.round(ph.w * k), height: Math.round(ph.h * k) } })] }));
-        left.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 140 }, children: [new TextRun({ text: 'Photo ' + n, bold: true, size: 20 })] }));
-      }
-      const txt = p.text.trim() || '(pas de commentaire)';
-      const right = [new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: 'Point ' + (i + 1), bold: true, size: 24, color: '1F4E79' })] })]
-        .concat(txt.split(/\n+/).map(t => new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: t, size: 22 })] })));
-      rows.push(new TableRow({
-        cantSplit: false,
-        children: [
-          new TableCell({ width: { size: L, type: WidthType.DXA }, borders, margins: { top: 80, bottom: 80, left: 100, right: 100 }, children: left }),
-          new TableCell({ width: { size: R, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.TOP, margins: { top: 80, bottom: 80, left: 160, right: 120 }, children: right })
-        ]
-      }));
-    }
-    const dateStr = new Date(project.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-    const intro = [
-      new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: 'Rapport de diagnostic', bold: true, size: 36, color: '1F4E79' })] }),
-      new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Ouvrage : ', bold: true }), new TextRun(project.ouvrage)] }),
-      new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Date : ', bold: true }), new TextRun(dateStr)] }),
-    ];
-    if (project.auteur) intro.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Intervenant : ', bold: true }), new TextRun(project.auteur)] }));
-    intro.push(new Paragraph({ spacing: { after: 200 }, children: [] }));
-
-    const doc = new Document({
-      styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
-      sections: [{
-        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
-        footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: ['Page ', PageNumber.CURRENT, ' / ', PageNumber.TOTAL_PAGES], size: 18, color: '666666' })] })] }) },
-        children: [...intro, new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [L, R], rows })]
-      }]
-    });
-    const blob = await Packer.toBlob(doc);
-    const name = 'Diagnostic_' + project.ouvrage.replace(/[^\w\-]+/g, '_') + '_' + project.date.slice(0, 10) + '.docx';
+    const tpl = await (await fetch('template.docx')).arrayBuffer();
+    const blob = await buildReport(tpl, project, { JSZip, DOMParser, XMLSerializer, outType: 'blob' });
+    const name = 'Note_inspection_' + project.ouvrage.replace(/[^\w\-]+/g, '_') + '_' + project.date.slice(0, 10) + '.docx';
     const file = new File([blob], name, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })){
       try { await navigator.share({ files: [file], title: name }); }
@@ -488,6 +445,7 @@ function download(blob, name){
 $('btnStart').onclick = async () => {
   const o = $('inOuvrage').value.trim();
   if (!o){ $('inOuvrage').focus(); return; }
+  if (!$('inAuteur').value.trim()){ $('inAuteur').focus(); return; }
   project = { ouvrage: o, auteur: $('inAuteur').value.trim(), date: new Date().toISOString(), points: [], draftPhotos: [] };
   await save(); render();
 };
