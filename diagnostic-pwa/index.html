@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Diagnostic ouvrage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F4E79">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#ECEBE7; --card:#FFFFFF; --ink:#1B2226; --muted:#5E676C; --line:#CFCDC6;
+  --blue:#1F4E79; --blue-ink:#FFFFFF; --rec:#C8350D; --ok:#2E6B3E; --warn:#8A5A00;
+  --radius:14px;
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.4}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:var(--blue-ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:14px}
+#net{font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.18)}
+main{padding:14px 14px 40px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 8px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F2A900;outline-offset:2px}
+.big{display:flex;gap:10px}
+.big button{flex:1;min-height:84px;border-radius:var(--radius);border:2px solid var(--blue);background:var(--blue);color:#fff;font-size:18px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.big button svg{width:30px;height:30px}
+.big button.rec{background:var(--rec);border-color:var(--rec)}
+.big button:disabled{background:#DAD8D2;border-color:#C5C3BB;color:#8A8F92;cursor:not-allowed}
+.btn{border:2px solid var(--blue);background:var(--blue);color:#fff;border-radius:12px;padding:12px 16px;font-weight:650;width:100%}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.danger{background:transparent;border-color:var(--rec);color:var(--rec)}
+.btn.small{width:auto;padding:6px 12px;font-size:14px;border-radius:9px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{color:var(--muted);font-size:14px;margin:8px 0 0}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.thumb{position:relative;width:84px}
+.thumb img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.thumb .n{position:absolute;left:4px;top:4px;background:var(--blue);color:#fff;border-radius:6px;font-size:12px;font-weight:700;padding:1px 6px}
+.thumb .x{position:absolute;right:2px;top:2px;width:24px;height:24px;border-radius:12px;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;padding:0}
+.badge{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;border:1px solid}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.wait{color:var(--warn);border-color:var(--warn)}
+.badge.err{color:var(--rec);border-color:var(--rec)}
+.point-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.point-head strong{font-size:16px}
+audio{width:100%;margin-top:8px;height:36px}
+.timer{font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;text-align:center;color:var(--rec);margin:6px 0}
+.done{border:2px solid var(--ok)}
+.hidden{display:none!important}
+dialog{border:none;border-radius:var(--radius);padding:18px;max-width:92vw;width:420px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Diagnostic ouvrage</h1>
+  <span id="net">en ligne</span>
+  <button id="btnSettings" aria-label="Réglages">Réglages</button>
+</header>
+
+<main>
+  <!-- Écran de démarrage -->
+  <section id="screenStart" class="card hidden">
+    <h2>Nouveau diagnostic</h2>
+    <label for="inOuvrage">Ouvrage</label>
+    <input id="inOuvrage" type="text" placeholder="Ex. Pont de la Gare, culée C1">
+    <label for="inAuteur">Intervenant</label>
+    <input id="inAuteur" type="text" placeholder="Nom de l'inspecteur">
+    <p style="margin-top:16px"><button id="btnStart" class="btn">Commencer le diagnostic</button></p>
+  </section>
+
+  <!-- Écran de saisie -->
+  <section id="screenWork" class="hidden">
+    <div id="draftCard" class="card">
+      <div class="point-head"><h2 id="draftTitle">Point 1</h2><span id="draftCount" class="hint" style="margin:0"></span></div>
+      <div id="draftThumbs" class="thumbs"></div>
+      <div id="recPanel" class="hidden">
+        <div class="timer" id="timer">00:00</div>
+        <button id="btnStop" class="btn danger">Arrêter l'enregistrement</button>
+      </div>
+      <div class="big" id="bigButtons">
+        <button id="btnPhoto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Photo
+        </button>
+        <button id="btnVoice" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          Note vocale
+        </button>
+      </div>
+      <p class="hint" id="draftHint">Prenez une ou plusieurs photos, puis dictez le commentaire qui s'y rapporte.</p>
+      <input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden">
+    </div>
+
+    <div id="nextCard" class="card done hidden">
+      <h2>Note enregistrée</h2>
+      <p id="nextInfo" class="hint" style="margin:0 0 12px"></p>
+      <button id="btnNext" class="btn">Passer au point suivant</button>
+      <p style="margin:10px 0 0"><button id="btnRedo" class="btn ghost">Refaire la note vocale</button></p>
+    </div>
+
+    <div id="pointsList"></div>
+
+    <div class="card" id="exportCard">
+      <h2>Rapport</h2>
+      <p class="hint" style="margin:0 0 12px" id="exportInfo"></p>
+      <button id="btnExport" class="btn">Terminer et générer le rapport Word</button>
+      <p style="margin:10px 0 0"><button id="btnTranscribeAll" class="btn ghost hidden">Transcrire les notes en attente</button></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgSettings">
+  <h2>Réglages</h2>
+  <label for="inKey">Clé API OpenAI (transcription Whisper)</label>
+  <input id="inKey" type="password" autocomplete="off" placeholder="sk-...">
+  <p class="hint">Stockée uniquement sur ce téléphone. Les notes enregistrées sans réseau sont transcrites automatiquement dès que la connexion revient.</p>
+  <div class="row" style="margin-top:14px">
+    <button id="btnSaveSettings" class="btn small">Enregistrer</button>
+    <button id="btnCloseSettings" class="btn small ghost">Fermer</button>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
+  <button id="btnNew" class="btn danger small">Abandonner et commencer un nouveau diagnostic</button>
+</dialog>
+
+<script src="docx.min.js"></script>
+<script>
+"use strict";
+/* ---------- Stockage local (IndexedDB) ---------- */
+const DB_NAME = 'diagnostic', STORE = 'kv';
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function dbGet(k){ const db = await openDB(); return new Promise((res, rej) => { const q = db.transaction(STORE).objectStore(STORE).get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function dbSet(k, v){ const db = await openDB(); return new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+/* ---------- État ---------- */
+let project = null;        // { ouvrage, auteur, date, points:[], draftPhotos:[] }
+let justDone = null;       // id du point qui vient d'être dicté
+let urls = [];             // object URLs à libérer
+let recorder = null, recChunks = [], recStream = null, recTimer = null, recStart = 0, redoId = null;
+
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const save = () => dbSet('project', project);
+const getKey = () => localStorage.getItem('openaiKey') || '';
+const url = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+
+/* ---------- Photos ---------- */
+async function shrink(file, max = 1280){
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch(e){
+    bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  }
+  const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, max / Math.max(w0, h0));
+  const w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+  return { blob, w, h };
+}
+
+$('btnPhoto').onclick = () => $('fileInput').click();
+$('fileInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    project.draftPhotos.push(await shrink(f));
+    await save(); render();
+  } catch(err){ alert("Impossible de traiter la photo : " + err.message); }
+};
+
+/* ---------- Note vocale ---------- */
+function pickMime(){
+  const list = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+  return list.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+async function startRecording(){
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch(e){ alert("Accès au micro refusé. Autorisez le micro pour ce site dans les réglages du navigateur."); return; }
+  const mime = pickMime();
+  recorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+  recChunks = [];
+  recorder.ondataavailable = ev => { if (ev.data.size) recChunks.push(ev.data); };
+  recorder.onstop = onRecorded;
+  recorder.start();
+  recStart = Date.now();
+  $('recPanel').classList.remove('hidden');
+  $('bigButtons').classList.add('hidden');
+  $('timer').textContent = '00:00';
+  recTimer = setInterval(() => $('timer').textContent = fmt(Math.round((Date.now() - recStart) / 1000)), 500);
+}
+function stopRecording(){ if (recorder && recorder.state !== 'inactive') recorder.stop(); }
+$('btnVoice').onclick = startRecording;
+$('btnStop').onclick = stopRecording;
+
+async function onRecorded(){
+  clearInterval(recTimer);
+  recStream.getTracks().forEach(t => t.stop());
+  $('recPanel').classList.add('hidden');
+  $('bigButtons').classList.remove('hidden');
+  const type = recorder.mimeType || 'audio/webm';
+  const blob = new Blob(recChunks, { type });
+  if (redoId){
+    const p = project.points.find(x => x.id === redoId);
+    p.audio = blob; p.audioType = type; p.text = ''; p.status = 'pending';
+    justDone = p.id; redoId = null;
+  } else {
+    const p = { id: uid(), photos: project.draftPhotos, audio: blob, audioType: type, text: '', status: 'pending' };
+    project.points.push(p);
+    project.draftPhotos = [];
+    justDone = p.id;
+  }
+  await save(); render();
+  transcribePending();
+}
+
+$('btnNext').onclick = () => { justDone = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+$('btnRedo').onclick = async () => {
+  const p = project.points.find(x => x.id === justDone);
+  if (!p) return;
+  redoId = p.id;
+  startRecording();
+};
+
+/* ---------- Transcription (Whisper) quand le réseau est là ---------- */
+let transcribing = false;
+async function transcribeOne(p){
+  const ext = p.audioType.includes('mp4') ? 'm4a' : p.audioType.includes('ogg') ? 'ogg' : 'webm';
+  const fd = new FormData();
+  fd.append('file', new File([p.audio], 'note.' + ext, { type: p.audioType }));
+  fd.append('model', 'whisper-1');
+  fd.append('language', 'fr');
+  fd.append('prompt', "Diagnostic d'ouvrage de génie civil : fissuration, épaufrure, éclatement du béton, armatures apparentes, corrosion, efflorescence, joint de dilatation, appui, tablier, culée, pile, garde-corps, étanchéité, ragréage.");
+  const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + getKey() }, body: fd });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return (await r.json()).text || '';
+}
+async function transcribePending(){
+  if (transcribing || !navigator.onLine || !getKey() || !project) return;
+  transcribing = true;
+  try {
+    for (const p of project.points){
+      if ((p.status === 'pending' || p.status === 'error') && p.audio && !p.text.trim()){
+        try { p.text = await transcribeOne(p); p.status = 'done'; }
+        catch(e){ p.status = 'error'; }
+        await save(); render();
+      }
+    }
+  } finally { transcribing = false; }
+}
+$('btnTranscribeAll').onclick = transcribePending;
+window.addEventListener('online', () => { updateNet(); transcribePending(); });
+window.addEventListener('offline', updateNet);
+function updateNet(){ $('net').textContent = navigator.onLine ? 'en ligne' : 'hors ligne'; }
+
+/* ---------- Affichage ---------- */
+function photoNumbers(){
+  // numérotation continue sur tous les points, puis sur le brouillon
+  let n = 0; const map = new Map();
+  project.points.forEach(p => map.set(p.id, p.photos.map(() => ++n)));
+  const draft = project.draftPhotos.map(() => ++n);
+  return { map, draft };
+}
+function thumb(ph, num, onRemove){
+  const d = document.createElement('div'); d.className = 'thumb';
+  const img = document.createElement('img'); img.src = url(ph.blob); img.alt = 'Photo ' + num;
+  const b = document.createElement('span'); b.className = 'n'; b.textContent = num;
+  d.append(img, b);
+  if (onRemove){
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Supprimer la photo ' + num);
+    x.onclick = onRemove; d.append(x);
+  }
+  return d;
+}
+function statusBadge(p){
+  const s = document.createElement('span'); s.className = 'badge';
+  if (p.status === 'done' || p.text.trim()){ s.classList.add('ok'); s.textContent = 'texte prêt'; }
+  else if (p.status === 'error'){ s.classList.add('err'); s.textContent = 'échec transcription'; }
+  else { s.classList.add('wait'); s.textContent = getKey() ? 'transcription en attente' : 'à transcrire (clé requise)'; }
+  return s;
+}
+
+function render(){
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const has = !!(project && project.ouvrage);
+  $('screenStart').classList.toggle('hidden', has);
+  $('screenWork').classList.toggle('hidden', !has);
+  $('title').textContent = has ? project.ouvrage : 'Diagnostic ouvrage';
+  if (!has) return;
+
+  const nums = photoNumbers();
+  const pointNo = project.points.length + 1;
+
+  // brouillon
+  const showNext = justDone !== null;
+  $('draftCard').classList.toggle('hidden', showNext);
+  $('nextCard').classList.toggle('hidden', !showNext);
+  $('draftTitle').textContent = 'Point ' + pointNo;
+  const dt = $('draftThumbs'); dt.innerHTML = '';
+  project.draftPhotos.forEach((ph, i) => dt.append(thumb(ph, nums.draft[i], async () => { project.draftPhotos.splice(i, 1); await save(); render(); })));
+  const n = project.draftPhotos.length;
+  $('draftCount').textContent = n ? n + (n > 1 ? ' photos' : ' photo') : '';
+  $('btnVoice').disabled = n === 0;
+  $('draftHint').textContent = n === 0
+    ? "Prenez une ou plusieurs photos, puis dictez le commentaire qui s'y rapporte."
+    : "Ajoutez d'autres photos si besoin, puis appuyez sur Note vocale.";
+
+  if (showNext){
+    const p = project.points.find(x => x.id === justDone);
+    $('nextInfo').textContent = !p ? '' : (navigator.onLine && getKey()
+      ? "La transcription est en cours, vous pouvez continuer."
+      : "Audio sauvegardé. Il sera transcrit automatiquement au retour du réseau.");
+  }
+
+  // liste des points terminés (le plus récent en haut)
+  const list = $('pointsList'); list.innerHTML = '';
+  project.points.slice().reverse().forEach(p => {
+    const idx = project.points.indexOf(p);
+    const card = document.createElement('div'); card.className = 'card';
+    const head = document.createElement('div'); head.className = 'point-head';
+    const st = document.createElement('strong'); st.textContent = 'Point ' + (idx + 1);
+    head.append(st, statusBadge(p));
+    const th = document.createElement('div'); th.className = 'thumbs';
+    p.photos.forEach((ph, i) => th.append(thumb(ph, nums.map.get(p.id)[i])));
+    const ta = document.createElement('textarea');
+    ta.value = p.text; ta.placeholder = 'Texte du commentaire (transcription ou saisie manuelle)';
+    ta.oninput = () => { p.text = ta.value; if (p.text.trim()) p.status = 'done'; clearTimeout(ta._t); ta._t = setTimeout(save, 400); };
+    const au = document.createElement('audio'); au.controls = true; au.src = url(p.audio);
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '10px';
+    if (!p.text.trim() && getKey()){
+      const bt = document.createElement('button'); bt.className = 'btn small ghost'; bt.textContent = 'Transcrire';
+      bt.onclick = () => { p.status = 'pending'; transcribePending(); };
+      row.append(bt);
+    }
+    const del = document.createElement('button'); del.className = 'btn small danger'; del.textContent = 'Supprimer le point';
+    del.onclick = async () => {
+      if (!confirm('Supprimer le point ' + (idx + 1) + ' et ses photos ?')) return;
+      project.points.splice(idx, 1); if (justDone === p.id) justDone = null;
+      await save(); render();
+    };
+    row.append(del);
+    card.append(head, th, ta, au, row);
+    list.append(card);
+  });
+
+  // export
+  const waiting = project.points.filter(p => !p.text.trim()).length;
+  $('exportInfo').textContent = project.points.length
+    ? project.points.length + (project.points.length > 1 ? ' points' : ' point') + ', ' + photoCount() + ' photos'
+      + (waiting ? ' — ' + waiting + ' sans texte pour le moment.' : '.')
+    : 'Aucun point terminé pour le moment.';
+  $('btnExport').disabled = project.points.length === 0;
+  $('btnTranscribeAll').classList.toggle('hidden', !(waiting && getKey() && navigator.onLine));
+}
+function photoCount(){ return project.points.reduce((a, p) => a + p.photos.length, 0); }
+
+/* ---------- Export Word ---------- */
+$('btnExport').onclick = async () => {
+  const waiting = project.points.filter(p => !p.text.trim()).length;
+  if (waiting && !confirm(waiting + " point(s) n'ont pas encore de texte. Générer le rapport quand même ?")) return;
+  if (project.draftPhotos.length && !confirm("Des photos du point en cours n'ont pas de note vocale et ne seront pas dans le rapport. Continuer ?")) return;
+  const btn = $('btnExport'); btn.disabled = true; btn.textContent = 'Génération en cours…';
+  try {
+    const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, VerticalAlign, Footer, PageNumber } = docx;
+    const L = 4700, R = 5506, W = L + R;
+    const line = { style: BorderStyle.SINGLE, size: 4, color: 'BFBFBF' };
+    const borders = { top: line, bottom: line, left: line, right: line };
+    let n = 0;
+    const rows = [];
+    for (let i = 0; i < project.points.length; i++){
+      const p = project.points[i];
+      const left = [];
+      for (const ph of p.photos){
+        n++;
+        const maxW = 270, maxH = 340;
+        const k = Math.min(maxW / ph.w, maxH / ph.h);
+        const data = new Uint8Array(await ph.blob.arrayBuffer());
+        left.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60, after: 40 }, children: [new ImageRun({ data, type: 'jpg', transformation: { width: Math.round(ph.w * k), height: Math.round(ph.h * k) } })] }));
+        left.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 140 }, children: [new TextRun({ text: 'Photo ' + n, bold: true, size: 20 })] }));
+      }
+      const txt = p.text.trim() || '(pas de commentaire)';
+      const right = [new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: 'Point ' + (i + 1), bold: true, size: 24, color: '1F4E79' })] })]
+        .concat(txt.split(/\n+/).map(t => new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: t, size: 22 })] })));
+      rows.push(new TableRow({
+        cantSplit: false,
+        children: [
+          new TableCell({ width: { size: L, type: WidthType.DXA }, borders, margins: { top: 80, bottom: 80, left: 100, right: 100 }, children: left }),
+          new TableCell({ width: { size: R, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.TOP, margins: { top: 80, bottom: 80, left: 160, right: 120 }, children: right })
+        ]
+      }));
+    }
+    const dateStr = new Date(project.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const intro = [
+      new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: 'Rapport de diagnostic', bold: true, size: 36, color: '1F4E79' })] }),
+      new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Ouvrage : ', bold: true }), new TextRun(project.ouvrage)] }),
+      new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Date : ', bold: true }), new TextRun(dateStr)] }),
+    ];
+    if (project.auteur) intro.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Intervenant : ', bold: true }), new TextRun(project.auteur)] }));
+    intro.push(new Paragraph({ spacing: { after: 200 }, children: [] }));
+
+    const doc = new Document({
+      styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+      sections: [{
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
+        footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: ['Page ', PageNumber.CURRENT, ' / ', PageNumber.TOTAL_PAGES], size: 18, color: '666666' })] })] }) },
+        children: [...intro, new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [L, R], rows })]
+      }]
+    });
+    const blob = await Packer.toBlob(doc);
+    const name = 'Diagnostic_' + project.ouvrage.replace(/[^\w\-]+/g, '_') + '_' + project.date.slice(0, 10) + '.docx';
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try { await navigator.share({ files: [file], title: name }); }
+      catch(e){ if (e.name !== 'AbortError') download(blob, name); }
+    } else download(blob, name);
+  } catch(err){
+    alert('Erreur pendant la génération : ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Terminer et générer le rapport Word';
+  }
+};
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- Démarrage / réglages ---------- */
+$('btnStart').onclick = async () => {
+  const o = $('inOuvrage').value.trim();
+  if (!o){ $('inOuvrage').focus(); return; }
+  project = { ouvrage: o, auteur: $('inAuteur').value.trim(), date: new Date().toISOString(), points: [], draftPhotos: [] };
+  await save(); render();
+};
+$('btnSettings').onclick = () => { $('inKey').value = getKey(); $('dlgSettings').showModal(); };
+$('btnCloseSettings').onclick = () => $('dlgSettings').close();
+$('btnSaveSettings').onclick = () => { localStorage.setItem('openaiKey', $('inKey').value.trim()); $('dlgSettings').close(); render(); transcribePending(); };
+$('btnNew').onclick = async () => {
+  if (!confirm("Abandonner le diagnostic en cours ? Photos et notes seront définitivement perdues sur ce téléphone.")) return;
+  project = { ouvrage: '', auteur: '', date: '', points: [], draftPhotos: [] };
+  justDone = null; await save(); $('dlgSettings').close(); $('inOuvrage').value = ''; render();
+};
+
+(async function init(){
+  updateNet();
+  project = (await dbGet('project')) || { ouvrage: '', auteur: '', date: '', points: [], draftPhotos: [] };
+  render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  transcribePending();
+})();
+</script>
+</body>
+</html>
